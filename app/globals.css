@@ -1,0 +1,132 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #142114;
+  --foreground: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+a,
+input {
+  outline-offset: 4px;
+}
+
+a,
+button,
+summary,
+[role="button"] {
+  cursor: pointer;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  border: 0;
+}
+
+.focus-brand {
+  outline: none;
+}
+
+.focus-brand:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 5px;
+}
+
+.glass-card {
+  border: 1px solid rgba(255, 255, 255, 0.23);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025)),
+    rgba(23, 35, 22, 0.72);
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(18px);
+}
+
+.product-card {
+  background-image: url("/reference/glass-product-card.png");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  filter: drop-shadow(0 20px 24px rgba(0, 0, 0, 0.32));
+}
+
+.review-card {
+  background-image: url("/reference/Rectangle 7.png");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  filter: drop-shadow(0 20px 24px rgba(0, 0, 0, 0.32));
+}
+
+.o2-card {
+  background-image: url("/reference/Rectangle 9.png");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  filter: drop-shadow(0 20px 24px rgba(0, 0, 0, 0.32));
+}
+
+
+.section-title {
+  position: relative;
+  text-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+}
+
+.section-title::before {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  left: -24px;
+  width: 30px;
+  height: 150%;
+  border-left: 2px solid rgba(238, 218, 148, 0.9);
+  border-bottom: 2px solid rgba(238, 218, 148, 0.9);
+  border-bottom-left-radius: 8px;
+}
+
+.section-title::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  right: -24px;
+  width: 30px;
+  height: 150%;
+  border-right: 2px solid rgba(238, 218, 148, 0.9);
+  border-top: 2px solid rgba(238, 218, 148, 0.9);
+  border-top-right-radius: 8px;
+}
+
+::selection {
+  background: #abd899;
+  color: #173a19;
+}
+
+@media (max-width: 768px) {
+  .glass-card {
+    border-radius: 2rem;
+  }
+}

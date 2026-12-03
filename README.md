@@ -1,13 +1,13 @@
 # FloraVision
 
-A responsive plant storefront built with Next.js 14, React 18, TypeScript, and Tailwind CSS.
+A responsive plant storefront demo built with Next.js 16, React 19, TypeScript, and Tailwind CSS.
 
 The implementation follows the supplied visual reference, but the UI is now real website markup: visible copy is HTML text, product controls are interactive elements, forms use editable inputs, and the page is organized with semantic sections.
 
 ## Getting started
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -17,7 +17,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ```text
 app/
-  layout.tsx          root layout, Inter font, metadata
+  layout.tsx          root layout, local DM Sans and Indie Flower fonts, metadata
   page.tsx            home route
   globals.css         base resets, focus states, shared visual primitives
   product/
@@ -39,7 +39,7 @@ data/
 
 ## Accessibility and interaction notes
 
-- Navigation, product actions, carousel controls, social links, and CTAs are keyboard reachable.
+- Navigation, product search, demo cart controls, and carousels are keyboard reachable.
 - Focus states are visible through the shared `.focus-brand` utility.
 - The newsletter email field is a real editable `<input type="email">`.
 - Plant and avatar imagery include meaningful `alt` text.
@@ -72,3 +72,23 @@ Use `position` only when you need to crop/reposition an image inside its frame.
 npm run build
 npm start
 ```
+
+## Hosting
+
+Use Node.js 22 or newer. Vercel can detect Next.js from the repository root.
+On Render, use a Node web service with `npm ci && npm run build` and
+`npm start -- --hostname 0.0.0.0 --port "$PORT"`. Both routes use the
+bundled catalogue, assets, and fonts. There is no database or payment backend.
+The cart is local to the open page.
+
+To enable newsletter signup, set `NEXT_PUBLIC_SUBSCRIBE_URL` before building
+to a public endpoint that accepts JSON `{"email":"…"}` and permits requests
+from the deployed site's origin. Keep provider credentials on that endpoint's
+server. An unset URL displays an unavailable message when a visitor submits
+the form. Rebuild after changing the URL.
+To display social links, add the public profile URLs to
+`NEXT_PUBLIC_FACEBOOK_URL`, `NEXT_PUBLIC_X_URL`, or `NEXT_PUBLIC_LINKEDIN_URL`.
+
+Run `npm run lint` and `npm run build` to diagnose build failures. Check paths
+in `data/flora.ts` against the case-sensitive files in `public` if images are
+missing.

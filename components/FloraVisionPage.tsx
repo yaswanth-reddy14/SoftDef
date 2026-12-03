@@ -1,6 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import {
   featuredPlants,
   navigationLinks,
@@ -34,14 +36,20 @@ function PlantLogo({ compact = false }: { compact?: boolean }) {
 function IconButton({
   label,
   children,
+  onClick,
+  expanded,
 }: {
   label: string;
   children: ReactNode;
+  onClick?: () => void;
+  expanded?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-label={label}
+      aria-expanded={expanded}
+      onClick={onClick}
       className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-white/75 transition hover:bg-white/10 hover:text-white active:scale-95 focus-brand"
     >
       {children}
@@ -135,9 +143,22 @@ function SectionTitle({ children, id }: { children: React.ReactNode; id?: string
   );
 }
 
-function SiteHeader() {
+type CartItem = { plant: Plant; quantity: number };
+
+function SiteHeader({
+  cart,
+  removePlant,
+  searchPlants,
+}: {
+  cart: CartItem[];
+  removePlant: (plant: Plant) => void;
+  searchPlants: (query: string) => void;
+}) {
+  const [panel, setPanel] = useState<"search" | "cart" | "menu" | null>(null);
+  const toggle = (next: "search" | "cart" | "menu") =>
+    setPanel((open) => open === next ? null : next);
   return (
-    <header className="mx-auto flex w-full max-w-[1660px] items-center justify-between px-6 py-8 md:px-10">
+    <header className="relative z-10 mx-auto flex w-full max-w-[1660px] items-center justify-between px-6 py-8 md:px-10">
       <PlantLogo compact />
       <nav aria-label="Primary navigation" className="hidden items-center gap-16 text-white/85 lg:flex" style={{ fontFamily: "var(--font-handwrite)" }}>
         {navigationLinks.map((item) => (
@@ -152,46 +173,87 @@ function SiteHeader() {
         ))}
       </nav>
       <div className="flex items-center gap-4">
-        <IconButton label="Search plants">
+        <IconButton label="Search plants" expanded={panel === "search"} onClick={() => toggle("search")}>
           <SearchIcon />
         </IconButton>
-        <IconButton label="Open cart">
+        <IconButton label="Open cart" expanded={panel === "cart"} onClick={() => toggle("cart")}>
           <BagIcon />
         </IconButton>
-        <IconButton label="Open menu">
+        <IconButton label="Open menu" expanded={panel === "menu"} onClick={() => toggle("menu")}>
           <MenuIcon />
         </IconButton>
       </div>
+      {panel && (
+        <div className="absolute right-6 top-full w-[calc(100%_-_3rem)] max-w-[320px] rounded-xl border border-white/30 bg-[#142114] p-5 text-white shadow-xl">
+          {panel === "menu" && (
+            <nav aria-label="Quick navigation" className="grid gap-3">
+              {navigationLinks.map((item) => (
+                <Link key={item.href} href={item.href} onClick={() => setPanel(null)}>{item.label}</Link>
+              ))}
+            </nav>
+          )}
+          {panel === "search" && (
+            <form onSubmit={(event) => {
+              event.preventDefault();
+              searchPlants(String(new FormData(event.currentTarget).get("query") || ""));
+              setPanel(null);
+              document.getElementById("shop")?.scrollIntoView();
+            }}>
+              <label htmlFor="plant-search">Search the catalogue</label>
+              <input id="plant-search" name="query" className="my-2 w-full rounded bg-white p-2 text-black" />
+              <button className="underline" type="submit">Show results</button>
+            </form>
+          )}
+          {panel === "cart" && (
+            <section aria-label="Cart">
+              <h2 className="font-bold">Cart</h2>
+              {cart.length === 0 ? <p>Your cart is empty.</p> : (
+                <ul className="my-3 space-y-3">
+                  {cart.map(({ plant, quantity }) => (
+                    <li key={`${plant.name}-${plant.price}`}>
+                      {plant.name} × {quantity} · {plant.price}{" "}
+                      <button className="underline" onClick={() => removePlant(plant)}>Remove</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <button className="underline" onClick={() => setPanel(null)}>Close cart</button>
+            </section>
+          )}
+        </div>
+      )}
     </header>
   );
 }
 
 function HeroPlantCard() {
+  const [slide, setSlide] = useState(0);
+  const plants = topSellingPlants.slice(0, 3);
+  const plant = plants[slide];
   return (
     <article className="product-card mx-auto flex w-full max-w-[360px] flex-col overflow-visible rounded-[3.5rem] px-7 pb-8 pt-0">
       <CroppedImage
-        image={{
-          src: "/reference/aglaonema.png",
-          alt: "Aglaonema plant in a white speckled pot",
-          fit: "contain",
-        }}
+        image={{ ...plant.image, fit: "contain" }}
         className="-mt-16 h-[220px] w-full md:-mt-28 md:h-[300px]"
         sizes="360px"
       />
       <p className="mt-4 text-base text-white/60">Indoor Plant</p>
       <div className="mt-1.5 flex items-center justify-between gap-4">
-        <h2 className="text-xl font-semibold text-white/90">Aglaonema plant</h2>
-        <Link href="#shop" aria-label="View Aglaonema plant" className="cursor-pointer rounded-full p-2 text-3xl leading-none text-white/75 transition hover:bg-white/10 hover:text-white focus-brand">
+        <h2 className="text-xl font-semibold text-white/90">{plant.name}</h2>
+        <Link href="#shop" aria-label={`View ${plant.name}`} className="cursor-pointer rounded-full p-2 text-3xl leading-none text-white/75 transition hover:bg-white/10 hover:text-white focus-brand">
           &rsaquo;
         </Link>
       </div>
       <PrimaryLink href="#shop" className="mt-4 w-full px-5">
         Buy Now
       </PrimaryLink>
-      <div aria-label="Featured plant slide 1 of 3" className="mt-5 flex justify-center gap-2.5">
-        <span className="h-1.5 w-5 rounded-full bg-white" />
-        <span className="h-1.5 w-1.5 rounded-full bg-white/60" />
-        <span className="h-1.5 w-1.5 rounded-full bg-white/60" />
+      <div aria-label="Featured plants" className="mt-5 flex justify-center gap-2.5">
+        {plants.map((item, index) => (
+          <button key={item.name} type="button" aria-label={`Show ${item.name}`} aria-pressed={slide === index}
+            className="focus-brand grid size-6 place-items-center" onClick={() => setSlide(index)}>
+            <span className={`h-1.5 rounded-full ${slide === index ? "w-5 bg-white" : "w-1.5 bg-white/60"}`} />
+          </button>
+        ))}
       </div>
     </article>
   );
@@ -233,7 +295,7 @@ function MiniReview() {
         </div>
       </div>
       <p className="mt-7 text-lg leading-tight">
-        I can't express how thrilled I am with my new natural plants! They bring such a fresh and vibrant energy to my home.
+        I can&apos;t express how thrilled I am with my new natural plants! They bring such a fresh and vibrant energy to my home.
       </p>
     </aside>
   );
@@ -247,10 +309,10 @@ function HeroSection() {
         <div className="relative min-h-[420px] md:min-h-[680px]">
           <div className="max-w-[850px]">
             <h1 id="hero-title" className="text-5xl font-black leading-none text-white/55 sm:text-6xl md:text-7xl xl:text-[5.7rem]">
-              Earth's Exhale
+              Earth&apos;s Exhale
             </h1>
             <p className="mt-4 text-base font-semibold leading-snug text-white/70 sm:text-lg md:mt-5 md:text-2xl">
-              "Earth Exhale" symbolizes the purity and vitality of the Earth's natural environment and its essential role in sustaining life.
+              &quot;Earth Exhale&quot; symbolizes the purity and vitality of the Earth&apos;s natural environment and its essential role in sustaining life.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-4 md:mt-6 md:gap-5">
               <PrimaryLink href="#shop">Buy Now</PrimaryLink>
@@ -272,7 +334,11 @@ function HeroSection() {
   );
 }
 
-function FeaturedPlantCard({ plant, reverse = false }: { plant: Plant; reverse?: boolean }) {
+function FeaturedPlantCard({ plant, addPlant, reverse = false }: {
+  plant: Plant;
+  addPlant: (plant: Plant) => void;
+  reverse?: boolean;
+}) {
   return (
     <article className={`glass-card grid items-center gap-6 overflow-visible rounded-3xl p-6 md:gap-8 md:p-12 md:min-h-[420px] md:grid-cols-2 ${reverse ? "md:[&>*:first-child]:order-2" : ""}`}>
       <CroppedImage
@@ -290,7 +356,7 @@ function FeaturedPlantCard({ plant, reverse = false }: { plant: Plant; reverse?:
         <p className="mt-4 text-2xl font-black text-white md:mt-8 md:text-4xl">{plant.price}</p>
         <div className="mt-5 flex items-center gap-6 md:mt-7 md:gap-8">
           <PrimaryLink href="#shop" className="px-6 md:w-56">Explore</PrimaryLink>
-          <IconButton label={`Add ${plant.name} to cart`}>
+          <IconButton label={`Add ${plant.name} to cart`} onClick={() => addPlant(plant)}>
             <BagIcon />
           </IconButton>
         </div>
@@ -299,7 +365,7 @@ function FeaturedPlantCard({ plant, reverse = false }: { plant: Plant; reverse?:
   );
 }
 
-function ProductCard({ plant }: { plant: Plant }) {
+function ProductCard({ plant, addPlant }: { plant: Plant; addPlant: (plant: Plant) => void }) {
   return (
     <article className="product-card group flex min-h-[320px] cursor-pointer flex-col overflow-visible rounded-[2.5rem] px-6 pb-8 pt-0 transition hover:-translate-y-1 active:translate-y-0 md:min-h-[480px] md:rounded-[3.5rem] md:px-8 md:pb-10">
       <CroppedImage
@@ -311,9 +377,9 @@ function ProductCard({ plant }: { plant: Plant }) {
       <p className="mt-3 text-sm leading-tight text-white/70 md:mt-5 md:text-2xl">{plant.description}</p>
       <div className="mt-auto flex items-center justify-between gap-4 pt-5 md:pt-7">
         <p className="text-2xl text-white/80 md:text-4xl">{plant.price}</p>
-        <span aria-hidden="true" className="inline-flex h-11 w-11 items-center justify-center rounded-lg border-2 border-white/70 text-white/75 transition group-hover:bg-white group-hover:text-[#142114] md:h-14 md:w-14 md:rounded-xl">
+        <button type="button" aria-label={`Add ${plant.name} to cart`} onClick={() => addPlant(plant)} className="focus-brand inline-flex h-11 w-11 items-center justify-center rounded-lg border-2 border-white/70 text-white/75 transition group-hover:bg-white group-hover:text-[#142114] md:h-14 md:w-14 md:rounded-xl">
           <BagIcon />
-        </span>
+        </button>
       </div>
     </article>
   );
@@ -335,21 +401,26 @@ function ReviewCard({ review }: { review: Review }) {
 }
 
 function O2Feature() {
+  const [slide, setSlide] = useState(0);
+  const slides = topSellingPlants.slice(0, 4);
+  const current = slides[slide];
+  const step = (direction: number) =>
+    setSlide((index) => (index + direction + slides.length) % slides.length);
   return (
     <section id="more" aria-labelledby="o2-title" className="mx-auto max-w-[1660px] px-5 py-16 sm:px-6 md:px-10 md:py-28">
       <SectionTitle id="o2-title">Our Best o2</SectionTitle>
       <article className="o2-card mt-6 grid items-center gap-6 overflow-visible rounded-3xl p-6 md:grid-cols-[0.9fr_1fr] md:p-10">
         <CroppedImage
-          image={{ src: "/reference/aglaonema.png", alt: "Large Aglaonema oxygen plant in a speckled pot", fit: "contain" }}
+          image={{ ...current.image, fit: "contain" }}
           className="h-[220px] rounded-2xl md:-mb-10 md:-ml-14 md:-mt-16 md:h-[360px]"
           sizes="500px"
         />
         <div>
           <h3 className="text-2xl font-bold leading-snug text-white">
-            We Have Small And Best O2 Plants Collection's
+            We Have Small And Best O2 Plants Collection&apos;s
           </h3>
           <p className="mt-9 text-base leading-relaxed text-white/70">
-            Oxygen-producing plants, often referred to as "O2 plants," are those that release oxygen into the atmosphere through the process of photosynthesis.
+            Oxygen-producing plants, often referred to as &quot;O2 plants,&quot; are those that release oxygen into the atmosphere through the process of photosynthesis.
           </p>
           <p className="mt-3 text-base leading-relaxed text-white/70">
             Many plants can help filter out pollutants and toxins from the air, such as formaldehyde, benzene, and trichloroethylene. This makes the air cleaner and healthier to breathe.
@@ -357,45 +428,83 @@ function O2Feature() {
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <PrimaryLink href="#shop" className="px-6">Explore</PrimaryLink>
             <div className="flex items-center gap-2">
-              <button type="button" aria-label="Previous O2 plant" className="cursor-pointer rounded-full p-1.5 text-2xl leading-none text-white/50 transition hover:bg-white/10 hover:text-white focus-brand">&lsaquo;</button>
-              <span className="text-sm font-semibold text-white/70">01/04</span>
-              <button type="button" aria-label="Next O2 plant" className="cursor-pointer rounded-full p-1.5 text-2xl leading-none text-white/70 transition hover:bg-white/10 hover:text-white focus-brand">&rsaquo;</button>
+              <button type="button" aria-label="Previous O2 plant" onClick={() => step(-1)} className="cursor-pointer rounded-full p-1.5 text-2xl leading-none text-white/50 transition hover:bg-white/10 hover:text-white focus-brand">&lsaquo;</button>
+              <span aria-live="polite" className="text-sm font-semibold text-white/70">{String(slide + 1).padStart(2, "0")}/{String(slides.length).padStart(2, "0")}</span>
+              <button type="button" aria-label="Next O2 plant" onClick={() => step(1)} className="cursor-pointer rounded-full p-1.5 text-2xl leading-none text-white/70 transition hover:bg-white/10 hover:text-white focus-brand">&rsaquo;</button>
             </div>
           </div>
         </div>
       </article>
-      <div aria-label="O2 plant carousel slide 1 of 3" className="mt-24 flex justify-center gap-4">
-        <span className="h-3 w-8 rounded-full bg-white/80" />
-        <span className="h-3 w-3 rounded-full bg-white/80" />
-        <span className="h-3 w-3 rounded-full bg-white/80" />
+      <div aria-label="O2 plant slides" className="mt-24 flex justify-center gap-4">
+        {slides.map((plant, index) => (
+          <button key={plant.name} type="button" aria-label={`Show O2 plant ${plant.name}`} aria-pressed={slide === index}
+            className="focus-brand grid size-8 place-items-center" onClick={() => setSlide(index)}>
+            <span className={`h-3 rounded-full bg-white/80 ${slide === index ? "w-8" : "w-3"}`} />
+          </button>
+        ))}
       </div>
     </section>
   );
 }
 
 function Footer() {
+  const [subscribeStatus, setSubscribeStatus] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const socialLinks = [
+    ["Facebook", "FB", process.env.NEXT_PUBLIC_FACEBOOK_URL],
+    ["X", "TW", process.env.NEXT_PUBLIC_X_URL],
+    ["LinkedIn", "LI", process.env.NEXT_PUBLIC_LINKEDIN_URL],
+  ];
+  const subscribe = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const endpoint = process.env.NEXT_PUBLIC_SUBSCRIBE_URL;
+    if (!endpoint) {
+      setSubscribeStatus("Newsletter signup is currently unavailable.");
+      return;
+    }
+    setSubmitting(true);
+    setSubscribeStatus("");
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: new FormData(form).get("email") }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw new Error("Signup failed");
+      form.reset();
+      setSubscribeStatus("Thanks for subscribing.");
+    } catch {
+      setSubscribeStatus("Signup failed. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
   return (
     <footer id="contact" className="mx-auto grid max-w-[1660px] gap-10 px-5 py-12 text-white sm:px-6 md:gap-16 md:grid-cols-[1.3fr_0.7fr_1.2fr] md:px-10 md:py-24">
       <section aria-label="About FloraVision">
         <PlantLogo />
         <p className="mt-8 max-w-[600px] text-xl font-medium leading-snug md:mt-12 md:text-3xl md:leading-tight">
-          "From lush indoor greens to vibrant outdoor blooms, our plants are crafted to thrive and elevate your living environment."
+          &quot;From lush indoor greens to vibrant outdoor blooms, our plants are crafted to thrive and elevate your living environment.&quot;
         </p>
-        <nav aria-label="Social links" className="mt-10 flex gap-10 text-xl font-black md:mt-24 md:gap-16 md:text-2xl">
-          {["FB", "TW", "LI"].map((item) => (
-            <Link key={item} href="#" className="cursor-pointer rounded-md transition hover:text-[#abd899] focus-brand">
-              {item}
-            </Link>
-          ))}
-        </nav>
+        {socialLinks.some(([, , href]) => href) && (
+          <nav aria-label="Social links" className="mt-10 flex gap-10 text-xl font-black md:mt-24 md:gap-16 md:text-2xl">
+            {socialLinks.map(([label, initials, href]) => href && (
+              <Link key={label} href={href} aria-label={label} className="cursor-pointer rounded-md transition hover:text-[#abd899] focus-brand">
+                {initials}
+              </Link>
+            ))}
+          </nav>
+        )}
       </section>
       <nav aria-labelledby="quick-links-title">
-        <h2 id="quick-links-title" className="text-2xl font-black md:text-3xl">Quick Link's</h2>
+        <h2 id="quick-links-title" className="text-2xl font-black md:text-3xl">Quick Links</h2>
         <ul className="mt-6 space-y-4 text-lg md:mt-12 md:space-y-5 md:text-2xl">
-          {["Home", "Type's Of plant's", "Contact", "Privacy"].map((item) => (
-            <li key={item}>
-              <Link href={item === "Home" ? "#home" : "#contact"} className="cursor-pointer underline decoration-white/70 underline-offset-4 transition hover:text-[#abd899] focus-brand">
-                {item}
+          {[["Home", "#home"], ["Types of plants", "#plants"], ["Contact", "#contact"]].map(([label, href]) => (
+            <li key={href}>
+              <Link href={href} className="cursor-pointer underline decoration-white/70 underline-offset-4 transition hover:text-[#abd899] focus-brand">
+                {label}
               </Link>
             </li>
           ))}
@@ -403,19 +512,21 @@ function Footer() {
       </nav>
       <section aria-labelledby="updates-title">
         <h2 id="updates-title" className="text-2xl font-black md:text-3xl">For Every Update.</h2>
-        <form className="mt-8 flex max-w-[560px] overflow-hidden rounded-lg border-2 border-white bg-transparent focus-within:ring-2 focus-within:ring-white focus-within:ring-offset-4 focus-within:ring-offset-[#142114] md:mt-14">
+        <form onSubmit={subscribe} className="mt-8 flex max-w-[560px] overflow-hidden rounded-lg border-2 border-white bg-transparent focus-within:ring-2 focus-within:ring-white focus-within:ring-offset-4 focus-within:ring-offset-[#142114] md:mt-14">
           <label htmlFor="footer-email" className="sr-only">Email address</label>
           <input
             id="footer-email"
             name="email"
             type="email"
+            required
             placeholder="Enter Email"
             className="min-w-0 flex-1 bg-transparent px-4 py-3 text-base text-white outline-none placeholder:text-white/70 md:px-7 md:py-5 md:text-2xl"
           />
-          <button type="submit" className="cursor-pointer bg-white px-4 py-3 text-sm font-black text-[#1d261c] transition hover:bg-[#abd899] active:bg-[#91c57e] focus-brand md:px-7 md:py-5 md:text-xl">
+          <button type="submit" disabled={submitting} className="cursor-pointer bg-white px-4 py-3 text-sm font-black text-[#1d261c] transition hover:bg-[#abd899] active:bg-[#91c57e] focus-brand md:px-7 md:py-5 md:text-xl">
             SUBSCRIBE
           </button>
         </form>
+        {subscribeStatus && <p role="status" className="mt-3">{subscribeStatus}</p>}
         <p className="mt-12 text-base md:mt-32 md:text-2xl">FloraVision &copy; all right reserve</p>
       </section>
     </footer>
@@ -423,23 +534,41 @@ function Footer() {
 }
 
 export function FloraVisionPage({ framed = false }: { framed?: boolean }) {
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [addedPlant, setAddedPlant] = useState("");
+  const [query, setQuery] = useState("");
+  const plants = topSellingPlants.filter((plant) =>
+    `${plant.name} ${plant.description}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const addPlant = (plant: Plant) => {
+    setCart((items) => items.some((item) => item.plant === plant)
+      ? items.map((item) => item.plant === plant ? { ...item, quantity: item.quantity + 1 } : item)
+      : [...items, { plant, quantity: 1 }]);
+    setAddedPlant(plant.name);
+  };
+  const removePlant = (plant: Plant) => {
+    setCart((items) => items.filter((item) => item.plant !== plant));
+    setAddedPlant("");
+  };
   return (
     <main className={`min-h-screen bg-[#142114] text-white ${framed ? "rounded-xl" : ""}`}>
-      <SiteHeader />
+      <SiteHeader cart={cart} removePlant={removePlant} searchPlants={setQuery} />
+      <p role="status" className="sr-only">{addedPlant ? `Added ${addedPlant} to cart.` : ""}</p>
       <HeroSection />
       <section id="plants" aria-labelledby="trendy-title" className="mx-auto max-w-[1660px] px-5 py-12 sm:px-6 md:px-10 md:py-16">
         <SectionTitle id="trendy-title">Our Trendy plants</SectionTitle>
         <div className="mt-12 space-y-16 md:mt-24 md:space-y-28">
           {featuredPlants.map((plant, index) => (
-            <FeaturedPlantCard key={`${plant.name}-${plant.price}`} plant={plant} reverse={index % 2 === 1} />
+            <FeaturedPlantCard key={`${plant.name}-${plant.price}`} plant={plant} addPlant={addPlant} reverse={index % 2 === 1} />
           ))}
         </div>
       </section>
       <section id="shop" aria-labelledby="top-selling-title" className="mx-auto max-w-[1360px] px-5 py-12 sm:px-6 md:px-10 md:py-20">
         <SectionTitle id="top-selling-title">Our Top Selling Plants</SectionTitle>
+        {query && <button type="button" className="mt-5 underline focus-brand" onClick={() => setQuery("")}>Clear search</button>}
+        {plants.length === 0 && <p className="mt-5">No plants match your search.</p>}
         <div className="mt-16 grid gap-6 sm:grid-cols-2 md:mt-24 md:gap-10 xl:grid-cols-3">
-          {topSellingPlants.map((plant) => (
-            <ProductCard key={plant.name} plant={plant} />
+          {plants.map((plant) => (
+            <ProductCard key={plant.name} plant={plant} addPlant={addPlant} />
           ))}
         </div>
       </section>
